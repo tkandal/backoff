@@ -90,6 +90,7 @@ func Retry(
 	for _, opt := range opts {
 		opt(args)
 	}
+	before := time.Now()
 	var err error
 	if err = fun(); err != nil {
 		w := args.MinWait
@@ -123,7 +124,10 @@ func Retry(
 		if args.Debug {
 			log.Debugw(
 				fmt.Sprintf(
-					"maximum number of calls exhausted after %d tries", args.MaxTries),
+					"maximum number of calls exhausted after %d tries; total elapsed time %s",
+					args.MaxTries,
+					time.Since(before),
+				),
 				"error",
 				err,
 			)
