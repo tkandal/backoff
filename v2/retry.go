@@ -25,28 +25,32 @@ type retryOptions struct {
 // RetryOption configures the behavior of [Retry].
 type RetryOption func(*retryOptions)
 
-// MaxTries is option for how many times the given function should be tried.
+// MaxTries is option for how many times the given function
+// should be tried if it returns error.
 func MaxTries(t uint) RetryOption {
 	return func(args *retryOptions) {
 		args.MaxTries = t
 	}
 }
 
-// MinWait is the minimum wait time before next try.
+// MinWait is the minimum wait time before next try if
+// the given function returns error.
 func MinWait(d time.Duration) RetryOption {
 	return func(args *retryOptions) {
 		args.MinWait = d
 	}
 }
 
-// MaxWait is the maximum wait time before next try.
+// MaxWait is the maximum wait time before next try
+// if the given function returns error.
 func MaxWait(d time.Duration) RetryOption {
 	return func(args *retryOptions) {
 		args.MaxWait = d
 	}
 }
 
-// Exponential is factor to be used for exponential backoff time between tries.
+// Exponential is factor to be used for exponential backoff
+// time between tries if the given function returns error.
 func Exponential(e uint) RetryOption {
 	return func(args *retryOptions) {
 		args.Exponential = e
