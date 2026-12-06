@@ -83,14 +83,18 @@ func Retry(
 	var err error
 	if err = fun(); err != nil {
 		w := args.MinWait
-		for i := uint(0); i < args.MaxTries && err != nil; i++ {
+		for i := uint(1); i < args.MaxTries && err != nil; i++ {
 			select {
 			case <-ctx.Done():
 				log.Warnw("context canceled", "error", ctx.Err())
 				return ctx.Err()
 			default:
 				log.Warnw(
-					fmt.Sprintf("function returned an error; trying again in %s", w),
+					fmt.Sprintf(
+						"function returned an error after %d tries; trying again in %s",
+						i,
+						w,
+					),
 					"error",
 					err,
 				)
