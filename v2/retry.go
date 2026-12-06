@@ -1,0 +1,103 @@
+package retry
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"go.uber.org/zap"
+)
+
+const (
+	DefaultMaxTries    = 16
+	DefaultMinWait     = 500 * time.Millisecond
+	DefaultMaxWait     = 32 * time.Second
+	DefaultExponential = 2
+)
+
+type retryOptions struct {
+	MaxTries    uint
+	MinWait     time.Duration
+	MaxWait     time.Duration
+	Exponential uint
+}
+
+// RetryOption configures the behavior of [Retry].
+type RetryOption func(*retryOptions)
+
+// MaxTries is option for how many times the given function should be tried.
+func MaxTries(t uint) RetryOption {
+	return func(args *retryOptions) {
+		args.MaxTries = t
+	}
+}
+
+// MinWait is the minimum wait time before next try.
+func MinWait(d time.Duration) RetryOption {
+	return func(args *retryOptions) {
+		args.MinWait = d
+	}
+}
+
+// MaxWait is the maximum wait time before next try.
+func MaxWait(d time.Duration) RetryOption {
+	return func(args *retryOptions) {
+		args.MaxWait = d
+	}
+}
+
+// Exponential is factor to be used for exponential backoff time between tries.
+func Exponential(e uint) RetryOption {
+	return func(args *retryOptions) {
+		args.Exponential = e
+	}
+}
+
+// Retry will try to execute a function maxTries, it will sleep between
+// minWait to maxWait for each time the given function returns an error
+// or until the context is canceled.
+// The sleep interval is exponential up to maxWait.  When the number of
+// tries is exhausted, the function will return the last error.
+// If the given function call was successful, i.e. the given function returns
+// nil, Retry will return immediately and also return nil as error.
+func Retry(
+	ctx context.Context,
+	fun func() error,
+	log *zap.SugaredLogger,
+	opts ...RetryOption,
+) error {
+	args := &retryOptions{
+		MaxTries:    DefaultMaxTries,
+		MinWait:     DefaultMinWait,
+		MaxWait:     DefaultMaxWait,
+		Exponential: DefaultExponential,
+	}
+
+	for _, opt := range opts {
+		opt(args)
+	}
+	var err error
+	if err = fun(); err != nil {
+		w := args.MinWait
+		for i := uint(0); i < args.MaxTries && err != nil; i++ {
+			select {
+			case <-ctx.Done():
+				log.Warnw("context canceled", "error", ctx.Err())
+				return ctx.Err()
+			default:
+				log.Warnw(
+					fmt.Sprintf("function returned an error; trying again in %s", w),
+					"error",
+					err,
+				)
+				time.Sleep(w)
+				if err = fun(); err != nil {
+					if w < args.MaxWait {
+						w *= time.Duration(args.Exponential)
+					}
+				}
+			}
+		}
+	}
+	return err
+}
