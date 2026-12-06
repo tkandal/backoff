@@ -20,6 +20,7 @@ type retryOptions struct {
 	MinWait     time.Duration
 	MaxWait     time.Duration
 	Exponential uint
+	Debug       bool
 }
 
 // RetryOption configures the behavior of [Retry].
@@ -57,6 +58,14 @@ func Exponential(e uint) RetryOption {
 	}
 }
 
+// Debug turns on or off debug logging, debug logging
+// is by default turned off.
+func Debug(b bool) RetryOption {
+	return func(args *retryOptions) {
+		args.Debug = b
+	}
+}
+
 // Retry will try to execute a function maxTries, it will sleep between
 // minWait to maxWait for each time the given function returns an error
 // or until the context is canceled.
@@ -75,6 +84,7 @@ func Retry(
 		MinWait:     DefaultMinWait,
 		MaxWait:     DefaultMaxWait,
 		Exponential: DefaultExponential,
+		Debug:       false,
 	}
 
 	for _, opt := range opts {
@@ -89,15 +99,17 @@ func Retry(
 				log.Warnw("context canceled", "error", ctx.Err())
 				return ctx.Err()
 			default:
-				log.Warnw(
-					fmt.Sprintf(
-						"function returned an error after %d tries; trying again in %s",
-						i,
-						w,
-					),
-					"error",
-					err,
-				)
+				if args.Debug {
+					log.Debugw(
+						fmt.Sprintf(
+							"function returned an error after %d tries; trying again in %s",
+							i,
+							w,
+						),
+						"error",
+						err,
+					)
+				}
 				time.Sleep(w)
 				if err = fun(); err != nil {
 					if w < args.MaxWait {
@@ -105,6 +117,16 @@ func Retry(
 					}
 				}
 			}
+		}
+	}
+	if err != nil {
+		if args.Debug {
+			log.Debugw(
+				fmt.Sprintf(
+					"maximum number of calls exhausted after %d tries", args.MaxTries),
+				"error",
+				err,
+			)
 		}
 	}
 	return err
