@@ -75,8 +75,8 @@ func Debug(b bool) RetryOption {
 // nil, Retry will return immediately and also return nil as error.
 func Retry(
 	ctx context.Context,
-	fun func() error,
 	log *zap.SugaredLogger,
+	fun func() error,
 	opts ...RetryOption,
 ) error {
 	args := &retryOptions{
@@ -120,18 +120,16 @@ func Retry(
 			}
 		}
 	}
-	if err != nil {
-		if args.Debug {
-			log.Debugw(
-				fmt.Sprintf(
-					"maximum number of calls exhausted after %d tries; total elapsed time %s",
-					args.MaxTries,
-					time.Since(before),
-				),
-				"error",
-				err,
-			)
-		}
+	if err != nil && args.Debug {
+		log.Debugw(
+			fmt.Sprintf(
+				"maximum number of calls exhausted after %d tries; total elapsed time %s",
+				args.MaxTries,
+				time.Since(before),
+			),
+			"error",
+			err,
+		)
 	}
 	return err
 }
