@@ -1,4 +1,4 @@
-module github.com/tkandal/backoff/v2
+module github.com/tkandal/backoff
 
 go 1.27.4
 
