@@ -1,6 +1,6 @@
-module github.com/tkandal/backoff
+module github.com/tkandal/backoff/v2
 
-go 1.27.3
+go 1.27.4
 
 require go.uber.org/zap v1.28.0
 
